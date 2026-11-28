@@ -8,6 +8,7 @@ import { PeliculaService } from '../../../core/pelicula/pelicula.service';
 import { FORMATOS_SALA, FormatoSala } from '../../../core/sala/sala.model';
 import { Modal } from '../../modal/modal';
 import { Loader } from '../../loader/loader';
+import { ListaEsperaService } from '../../../core/lista-espera/lista-espera.service';
 
 interface NombreIdPelicula {
   id: number;
@@ -33,6 +34,18 @@ interface ProyeccionSeleccionada {
 })
 
 export class AbmFuncion implements OnInit {
+    private readonly espera = inject(ListaEsperaService);
+    readonly conteosEspera = signal(new Map<number, { esperando: number; activo: boolean }>());
+    readonly errorEspera = signal('');
+
+    async actualizarEspera(): Promise<void> {
+        try {
+            this.conteosEspera.set(await this.espera.conteos());
+            this.errorEspera.set('');
+        } catch {
+            this.errorEspera.set('No se pudo actualizar el conteo de espera.');
+        }
+    }
   private readonly funcionService = inject(FuncionService);
   private readonly peliculaService = inject(PeliculaService);
   private readonly router = inject(Router);
@@ -102,7 +115,7 @@ export class AbmFuncion implements OnInit {
      * Angular inicia ambas cargas a la vez y espera a que las dos terminen.
      * Si cualquiera de las promesas falla, Promise.all también falla; por eso cada método captura sus propios errores.
      */
-    await Promise.all([this.cargarFunciones(), this.cargarNombresPeliculas()]);
+    await Promise.all([this.cargarFunciones(), this.cargarNombresPeliculas(), this.actualizarEspera()]);
   }
 
   async cargarFunciones(): Promise<void> {
@@ -143,6 +156,9 @@ export class AbmFuncion implements OnInit {
 
   alternarGrupo(peliculaId: number): void {
     this.grupoAbierto.update(actual => actual === peliculaId ? null : peliculaId);
+    if (this.grupoAbierto() !== null) {
+        void this.actualizarEspera();
+    }
   }
 
   onSearch(event: Event): void {
@@ -225,7 +241,9 @@ export class AbmFuncion implements OnInit {
     } catch (error) {
       const mensaje = error instanceof Error ? error.message : '';
 
-      if (mensaje.includes('compras de invitados')) {
+      if (/entradas?.*(utilizad|validad|consumid)/i.test(mensaje)) {
+        this.errorCancelacion.set('No se puede cancelar esta proyección porque ya se validó una entrada.');
+      } else if (/compras?.*(invitad|an[oó]nim)/i.test(mensaje)) {
         console.error('No se puede cancelar una proyección con compras de invitados:', error);
         this.errorCancelacion.set(
           'No se puede cancelar esta proyección porque tiene compras de invitados sin una cuenta para acreditar puntos y enviar el aviso.'

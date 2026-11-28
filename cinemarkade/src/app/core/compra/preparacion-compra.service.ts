@@ -1,3 +1,4 @@
+import { calcularImporteDescuento } from '../../shared/importe-descuento.pipe';
 import { Injectable, inject } from '@angular/core';
 import { BorradorCompra } from './borrador-compra.model';
 import { ConfirmarCompraInput } from './compra.model';
@@ -99,18 +100,13 @@ export class PreparacionCompraService {
     }
 
     aplicarBienvenida(borrador: BorradorCompra, bienvenida: Cupon | null): BorradorCompra {
-        if (borrador.cupon && !borrador.cupon.es_bienvenida) {
-            return borrador;
-        }
-
-        const porcentaje = bienvenida?.porcentaje_descuento ?? 0;
-        const total =
-            Math.max(0, borrador.subtotal * (1 - porcentaje / 100)) +
-            (borrador.recargoButacasVip ?? 0);
+        const cupon = borrador.cupon && !borrador.cupon.es_bienvenida ? borrador.cupon : bienvenida;
+        const bruto = borrador.subtotal + (borrador.recargoButacasVip ?? 0);
+        const total = bruto - calcularImporteDescuento(bruto, cupon?.porcentaje_descuento);
 
         return {
             ...borrador,
-            cupon: bienvenida,
+            cupon,
             total,
             puntosEstimados: Math.floor(total),
         };
@@ -162,6 +158,7 @@ export class PreparacionCompraService {
                 importe: item.cantidad * item.recompensa.costo_puntos,
             })),
             totales: {
+                bruto: borrador.subtotal + (borrador.recargoButacasVip ?? 0),
                 total: borrador.total,
                 puntos: borrador.puntosEstimados,
                 recargoVip: borrador.recargoButacasVip ?? 0,
@@ -252,6 +249,7 @@ export class PreparacionCompraService {
             puntos_usados: 0,
         }));
         const datos: ConfirmarCompraInput = {
+            turno_espera: borrador.proyeccion?.turnoEspera,
             tipo_compra: borrador.tipoCompra ?? 'entradas',
             solicitud_id: borrador.solicitudId!,
             cupon_codigo: borrador.cupon?.codigo ?? null,

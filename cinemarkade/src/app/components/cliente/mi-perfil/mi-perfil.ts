@@ -134,4 +134,8 @@ export class MiPerfil {
     irAMisEntradas(): void {
         this.router.navigate(['/mis-entradas']);
     }
+
+    irAListaEspera(): void {
+        void this.router.navigate(['/lista-espera']);
+    }
 }

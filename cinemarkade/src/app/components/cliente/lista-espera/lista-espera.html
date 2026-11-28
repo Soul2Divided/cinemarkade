@@ -1,0 +1,36 @@
+<app-navbar></app-navbar>
+
+<main>
+    <h1>En lista de espera</h1>
+
+    @if (mensaje()) {
+        <p role="status">{{ mensaje() }}</p>
+    }
+
+    @if (espera.error()) {
+        <p role="alert">{{ espera.error() }}</p>
+        <button type="button" (click)="espera.actualizar()">Reintentar</button>
+    } @else if (espera.cargando()) {
+        <p>Cargando tus listas…</p>
+    } @else {
+        @for (lista of espera.listas(); track lista.id) {
+            <article>
+                <h2>{{ lista.pelicula }}</h2>
+                <p>{{ lista.fecha.split('-').reverse().join('/') }} · {{ lista.horario.slice(0, 5) }} · Sala {{ lista.sala }}</p>
+
+                @if (lista.vence_en && espera.restante(lista) !== '0:00') {
+                    <p>Es tu turno. Te quedan {{ espera.restante(lista) }} para comprar.</p>
+                    <button type="button" [disabled]="ocupado()" (click)="comprar(lista)">Elegir entradas</button>
+                } @else if (lista.vence_en) {
+                    <p>Tu turno terminó.</p>
+                } @else {
+                    <p>Tu posición en la lista es <strong>{{ lista.posicion }}</strong>.</p>
+                }
+
+                <button type="button" [disabled]="ocupado()" (click)="salir(lista)">Salir de la lista</button>
+            </article>
+        } @empty {
+            <p>Todavía no estás en ninguna lista de espera.</p>
+        }
+    }
+</main>

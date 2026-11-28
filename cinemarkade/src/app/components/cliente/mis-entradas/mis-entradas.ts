@@ -206,6 +206,7 @@ export class MisEntradas implements OnInit {
                     cantidad: detalle.cantidad ?? 1,
                     total: (detalle.precio_unitario ?? 0) * (detalle.cantidad ?? 1),
                 })),
+                descuento: compra.descuento_aplicado,
                 cupon: null,
                 recargoVip: butacas.filter((item) => item.butaca.tipo === 'vip').length * 5000,
                 total: compra.total,

@@ -1,0 +1,19 @@
+:host {
+    display: block;
+}
+
+.turno-espera {
+    display: block;
+    position: sticky;
+    top: 0;
+    width: fit-content;
+    margin-left: auto;
+    z-index: 1100;
+    max-width: 82vw;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid #00ffff;
+    background: #15151a;
+    color: #00ffff;
+    font-weight: bold;
+    text-decoration: none;
+}

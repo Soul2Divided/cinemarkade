@@ -90,9 +90,18 @@
                         }
                         @if (proyeccionesCancelables(funcion).length) {
                             <div class="projection-cancellations">
+                                <button type="button" class="btn-action" (click)="actualizarEspera()">Actualizar lista de espera</button>
+                                @if (errorEspera()) {
+                                    <p role="alert">{{ errorEspera() }}</p>
+                                }
                                 @for (proyeccion of proyeccionesCancelables(funcion); track proyeccion.id) {
                                     <div class="projection-cancellation-row">
                                         <span>PROYECCIÓN {{ proyeccion.horario | slice: 0:5 }}</span>
+                                        @if (!errorEspera()) {
+                                            <span>{{ conteosEspera().get(proyeccion.id)?.esperando ?? 0 }} en espera
+                                                {{ conteosEspera().get(proyeccion.id)?.activo ? ' · 1 con turno activo' : '' }}
+                                            </span>
+                                        }
                                         <button
                                             type="button"
                                             class="btn-action cancel-projection"

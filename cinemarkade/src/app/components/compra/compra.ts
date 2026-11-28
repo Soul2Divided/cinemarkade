@@ -1,8 +1,10 @@
+import { calcularImporteDescuento } from '../../shared/importe-descuento.pipe';
 import { registrarErrorUsuario } from '../../core/services/error-usuario';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Navbar } from '../navbar/navbar';
+import { ListaEsperaService } from '../../core/lista-espera/lista-espera.service';
 import { Combo } from '../../core/combo/combo.model';
 import { ComboService } from '../../core/combo/combo.service';
 import { Cupon } from '../../core/cupon/cupon.model';
@@ -17,6 +19,8 @@ import { Recompensa, SeleccionRecompensa } from '../../core/recompensa/recompens
 import { RecompensaService } from '../../core/recompensa/recompensa.service';
 
 interface SeleccionProyeccion {
+    turnoEspera?: string | null;
+    venceEspera?: string | null;
     peliculaId: number;
     funcionId: number;
     proyeccionId: number;
@@ -43,6 +47,7 @@ interface ItemSeleccionado {
     templateUrl: './compra.html'
 })
 export class Compra implements OnInit {
+    readonly espera = inject(ListaEsperaService);
     private router = inject(Router);
     private comboService = inject(ComboService);
     private productoService = inject(ProductoService);
@@ -103,7 +108,7 @@ export class Compra implements OnInit {
     });
 
     subtotal = computed(() => this.subtotalEntradas() + this.subtotalCandy());
-    descuentoCupon = computed(() => (this.subtotal() * (this.cuponAplicado()?.porcentaje_descuento ?? 0)) / 100);
+    descuentoCupon = computed(() => calcularImporteDescuento(this.subtotal(), this.cuponAplicado()?.porcentaje_descuento));
     total = computed(() => Math.max(0, this.subtotal() - this.descuentoCupon()));
     puntosEstimados = computed(() => (this.authService.usuarioActual() ? Math.floor(this.total()) : 0));
 
@@ -126,6 +131,13 @@ export class Compra implements OnInit {
             }
 
             this.seleccion.set(seleccion);
+            const acceso = await this.espera.disponibilidad(seleccion.proyeccionId);
+            if (!acceso.libres || (seleccion.turnoEspera && seleccion.turnoEspera !== acceso.turno)) {
+                this.error.set('Ya no hay butacas disponibles para vos en este horario. Volvé a la selección de funciones.');
+                return;
+            }
+            seleccion.turnoEspera = acceso.turno;
+            seleccion.venceEspera = acceso.vence_en;
 
             const [productos, combos, cupones, tarifa] = await Promise.all([
                 this.productoService.listarProductos(),
@@ -359,7 +371,7 @@ export class Compra implements OnInit {
         }
     }
 
-    continuar(): void {
+    async continuar(): Promise<void> {
         if (!this.seleccion() || this.tarifaBase() === null || this.entradasTotales() < 1) {
             return;
         }
@@ -370,6 +382,24 @@ export class Compra implements OnInit {
         ) {
             this.mensajeContinuar.set('El saldo de puntos no alcanza para los canjes seleccionados.');
 
+            return;
+        }
+
+        const seleccion = this.seleccion()!;
+        try {
+            const estado = await this.espera.disponibilidad(seleccion.proyeccionId);
+            if (seleccion.turnoEspera && estado.turno !== seleccion.turnoEspera) {
+                this.mensajeContinuar.set('Tu turno de espera ya terminó.');
+                return;
+            }
+            if (this.entradasTotales() > estado.libres) {
+                this.mensajeContinuar.set('Butacas disponibles para esta compra: ' + estado.libres + '.');
+                return;
+            }
+            seleccion.turnoEspera = estado.turno;
+            seleccion.venceEspera = estado.vence_en;
+        } catch (error) {
+            this.mensajeContinuar.set(error instanceof Error ? error.message : 'No pudimos consultar el horario.');
             return;
         }
 

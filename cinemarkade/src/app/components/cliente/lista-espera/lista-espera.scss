@@ -1,0 +1,26 @@
+main {
+    max-width: 52rem;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    color: #eee;
+}
+
+article {
+    margin: 1rem 0;
+    padding: 1.25rem;
+    border: 1px solid #50505a;
+    background: #19191e;
+}
+
+h1, strong {
+    color: #ffcc00;
+}
+
+button {
+    margin: 0.4rem 0.75rem 0.4rem 0;
+    padding: 0.65rem 1rem;
+    border: 1px solid #00ffff;
+    background: #161619;
+    color: #00ffff;
+    cursor: pointer;
+}

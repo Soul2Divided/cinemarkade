@@ -1,7 +1,9 @@
+import { calcularImporteDescuento, ImporteDescuentoPipe } from '../../shared/importe-descuento.pipe';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Navbar } from '../navbar/navbar';
+import { ListaEsperaService } from '../../core/lista-espera/lista-espera.service';
 import { Loader } from '../loader/loader';
 import { ButacaProyeccionService } from '../../core/butaca-proyeccion/butaca-proyeccion.service';
 import { ButacaProyeccionVista, EstadoButaca } from '../../core/butaca-proyeccion/butaca-proyeccion.model';
@@ -16,6 +18,8 @@ import { PeliculaService } from '../../core/pelicula/pelicula.service';
 import { AuthService } from '../../auth/auth.service';
 
 interface SeleccionProyeccion {
+    turnoEspera?: string | null;
+    venceEspera?: string | null;
     peliculaId: number;
     funcionId: number;
     proyeccionId: number;
@@ -36,6 +40,7 @@ interface BorradorCompra {
     cantidadEntradas: number;
     productos: ItemBorrador[];
     combos: ItemBorrador[];
+    cupon?: { porcentaje_descuento?: number } | null;
     subtotal: number;
     total: number;
     recargoButacasVip?: number;
@@ -55,12 +60,13 @@ interface FilaButacas {
 }
 
 @Component({
-    imports: [CommonModule, Navbar, Loader],
+    imports: [CommonModule, Navbar, Loader, ImporteDescuentoPipe],
     selector: 'app-seleccion-butacas',
     styleUrl: './seleccion-butacas.scss',
     templateUrl: './seleccion-butacas.html'
 })
 export class SeleccionButacas implements OnInit, OnDestroy {
+    readonly espera = inject(ListaEsperaService);
     readonly recargoPorButacaVip = 5000;
     private readonly router = inject(Router);
     private readonly butacaProyeccionService = inject(ButacaProyeccionService);
@@ -113,6 +119,14 @@ export class SeleccionButacas implements OnInit, OnDestroy {
                 return;
             }
 
+            const acceso = await this.espera.disponibilidad(borrador.proyeccion.proyeccionId);
+            if (!acceso.libres || (borrador.proyeccion.turnoEspera && acceso.turno !== borrador.proyeccion.turnoEspera)) {
+                this.error.set('Ya no tenés acceso a las butacas de este horario.');
+                return;
+            }
+
+            borrador.proyeccion.turnoEspera = acceso.turno;
+            borrador.proyeccion.venceEspera = acceso.vence_en;
             this.borrador.set(borrador);
 
             const [butacas, peliculas, combos, productos] = await Promise.all([
@@ -253,7 +267,13 @@ export class SeleccionButacas implements OnInit, OnDestroy {
     total(): number {
         const borrador = this.borrador();
 
-        return borrador ? borrador.total - (borrador.recargoButacasVip ?? 0) + this.recargoVip() : 0;
+        if (!borrador) {
+            return 0;
+        }
+
+        const bruto = borrador.subtotal + this.recargoVip();
+
+        return bruto - calcularImporteDescuento(bruto, borrador.cupon?.porcentaje_descuento);
     }
 
     subtotalLineaEntradas(): number {
@@ -285,12 +305,24 @@ export class SeleccionButacas implements OnInit, OnDestroy {
         void this.router.navigate(['/compra']);
     }
 
-    confirmarSeleccion(): void {
+    async confirmarSeleccion(): Promise<void> {
         const borrador = this.borrador();
 
         if (!borrador || !this.puedeContinuar()) {
             this.mensaje.set(`Seleccioná ${this.cantidadRequerida()} butaca(s) para continuar.`);
 
+            return;
+        }
+
+        try {
+            const estado = await this.espera.disponibilidad(borrador.proyeccion.proyeccionId);
+            if ((borrador.proyeccion.turnoEspera && estado.turno !== borrador.proyeccion.turnoEspera) ||
+                estado.libres < borrador.cantidadEntradas) {
+                this.error.set('Ya no hay suficientes butacas disponibles para tu compra.');
+                return;
+            }
+        } catch (error) {
+            this.mensaje.set(error instanceof Error ? error.message : 'No pudimos consultar las butacas.');
             return;
         }
 

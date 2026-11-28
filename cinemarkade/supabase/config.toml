@@ -2,3 +2,6 @@ project_id = "iuiwcdacaboljvkhkzjs"
 
 [functions.enviar-notificaciones-estrenos]
 verify_jwt = false
+
+[functions.enviar-turnos-espera]
+verify_jwt = false

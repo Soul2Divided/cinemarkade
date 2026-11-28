@@ -2,7 +2,7 @@ import { registrarErrorUsuario } from '../../core/services/error-usuario';
 import { Component, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Navbar } from '../navbar/navbar';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Modal } from '../modal/modal';
 import { Loader } from '../loader/loader';
 import { AuthService } from '../../auth/auth.service';
@@ -27,6 +27,7 @@ export class Login {
 
     constructor(
         private router: Router,
+        private route: ActivatedRoute,
         private authService: AuthService,
         usuarioPruebaService: UsuarioPruebaService,
     ) {
@@ -64,6 +65,13 @@ export class Login {
 
     cerrarModal(): void {
         this.mostrarModal.set(false);
+        const volver = this.route.snapshot.queryParamMap.get('volver') ?? '';
+        if (/^\/lista-espera(?:\?turno=[\da-f-]+)?$/i.test(volver) ||
+            /^\/funciones\/\d+\?espera=\d+$/.test(volver)) {
+            void this.router.navigateByUrl(volver);
+            return;
+        }
+
         const destino =
             this.rolLogueado === 'admin'
                 ? '/admin'

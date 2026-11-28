@@ -69,6 +69,11 @@
     </form>
 
     <div class="nav-actions">
+        <a class="nav-btn candy-link" routerLink="/tienda" aria-label="Comprar en Candy">
+            <span aria-hidden="true">🍿</span>
+            Candy
+        </a>
+
         @if (authService.usuarioActual(); as usuario) {
             @if (usuario.rol === 'cliente') {
                 <a
@@ -119,6 +124,16 @@
                                     >
                                         <span class="item-icon">►</span>
                                         MI PERFIL
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a
+                                        routerLink="/lista-espera"
+                                        (click)="cerrarMenu()"
+                                        class="dropdown-item"
+                                    >
+                                        En lista de espera
                                     </a>
                                 </li>
 

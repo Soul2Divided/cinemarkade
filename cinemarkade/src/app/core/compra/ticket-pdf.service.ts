@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { jsPDF } from 'jspdf';
-import { CompraValidadaQr } from './compra.model';
+import { Compra, CompraValidadaQr } from './compra.model';
 
 export interface TicketPdfDetalle {
     nombre: string;
@@ -21,6 +21,7 @@ export interface TicketPdfDatos {
     idioma: string;
     butacas: string[];
     detalles: TicketPdfDetalle[];
+    descuento: Compra['descuento_aplicado'];
     cupon: string | null;
     recargoVip: number;
     total: number;
@@ -56,6 +57,7 @@ export class TicketPdfService {
                 cantidad: detalle.cantidad,
                 total: detalle.precio_unitario * detalle.cantidad
             })),
+            descuento: ticket.compra.descuento_aplicado,
             cupon,
             recargoVip: ticket.butacas.filter(butaca => butaca.tipo === 'vip').length * 5000,
             total: Number(ticket.compra.total),
@@ -193,7 +195,10 @@ export class TicketPdfService {
             y += 3;
         }
 
-        if (datos.cupon) {
+        if (datos.descuento) {
+            const { codigo, porcentaje, importe } = datos.descuento;
+            texto(`Cupón aplicado: ${codigo} (${porcentaje}% OFF) · -${this.formatearPrecio(importe)}`);
+        } else if (datos.cupon) {
             texto(`Cupón aplicado: ${datos.cupon}`);
         }
 

@@ -10,6 +10,10 @@
     <p>{{ error() }}</p>
     <button type="button" class="outline-button" (click)="volver()">VOLVER A LA COMPRA</button>
   </section>
+  } @else if (espera.vencido(borrador()?.proyeccion?.venceEspera)) {
+      <section class="state-panel">
+          <p>Tu turno para seleccionar butacas terminó.</p>
+      </section>
   } @else if (borrador(); as compra) {
   <header class="page-heading">
     <span class="eyebrow">PASO 2 DE 3 · SELECCIÓN DE BUTACAS</span>
@@ -97,13 +101,20 @@
       </div>
       }
 
+      @if (compra.cupon?.porcentaje_descuento; as porcentaje) {
+          <div class="summary-line">
+              <span>Descuento · {{ porcentaje }}%</span>
+              <strong>−{{ (compra.subtotal + recargoVip()) | importeDescuento: porcentaje | currency:'ARS':'symbol-narrow':'1.0-2' }}</strong>
+          </div>
+      }
+
       <div class="summary-block selected-seats">
         <strong>Butacas · {{ seleccionadas().length }}/{{ cantidadRequerida() }}</strong>
         <span>{{ seleccionadas().length ? etiquetasSeleccionadas() : 'Todavía no seleccionaste butacas' }}</span>
       </div>
 
       <div class="summary-total">
-        <span>TOTAL</span><strong>{{ total() | currency:'ARS':'symbol':'1.0-0' }}</strong>
+        <span>TOTAL</span><strong>{{ total() | currency:'ARS':'symbol':'1.0-2' }}</strong>
       </div>
       
       <button type="button" class="continue-button" [disabled]="!puedeContinuar()" (click)="confirmarSeleccion()">

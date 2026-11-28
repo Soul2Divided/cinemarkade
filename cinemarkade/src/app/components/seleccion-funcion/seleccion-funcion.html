@@ -196,7 +196,7 @@
             <button
                 type="button"
                 [disabled]="
-                    !horarioSeleccionado() ||
+                    !horarioSeleccionado() || procesandoEspera() ||
                     compraBloqueadaPorEdad() ||
                     authService.cargandoUsuario()
                 "
@@ -208,6 +208,33 @@
         </footer>
     }
 </main>
+
+<app-modal [isOpen]="modalEspera() === 'agotada'" title="HORARIO AGOTADO"
+    (close)="!procesandoEspera() && modalEspera.set(null)">
+    <p>No quedan entradas disponibles para este horario. Cuando sea tu turno, tendrás hasta 15 minutos para elegir entre las butacas liberadas.</p>
+    @if (mensajeEspera()) {
+        <p role="alert">{{ mensajeEspera() }}</p>
+    }
+
+    <div modal-actions>
+        <button type="button" class="age-modal-button" [disabled]="procesandoEspera()" (click)="modalEspera.set(null)">Elegir otro horario</button>
+        <button type="button" class="age-modal-button" [disabled]="procesandoEspera()" (click)="anotarme()">
+            {{ authService.usuarioActual() ? 'Anotarme en la lista' : 'Iniciar sesión para anotarme' }}
+        </button>
+    </div>
+</app-modal>
+
+<app-modal [isOpen]="modalEspera() === 'inscripta'" title="ESTÁS EN LA LISTA DE ESPERA"
+    (close)="modalEspera.set(null)">
+    <p>Estás en la posición {{ posicionEspera() }} para este horario.</p>
+    @if (mensajeEspera()) {
+        <p>{{ mensajeEspera() }}</p>
+    }
+
+    <div modal-actions>
+        <button type="button" class="age-modal-button" (click)="verListaEspera()">Ver mis listas de espera</button>
+    </div>
+</app-modal>
 
 <app-modal
     [isOpen]="mostrarModalEdad()"

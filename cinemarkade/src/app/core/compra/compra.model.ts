@@ -13,6 +13,7 @@ export interface Compra {
     codigo_qr: string | null;
     codigo_manual?: string;
     solicitud_id?: string;
+    descuento_aplicado?: { codigo: string; porcentaje: number; importe: number } | null;
     url_pdf: string | null;
     puntos_generados: number;
 }
@@ -25,6 +26,7 @@ export type CompraInput = Omit<Compra, 'id' | 'fecha_compra' | 'codigo_qr' | 'ur
 };
 
 export interface ConfirmarCompraInput {
+    turno_espera?: string | null;
     tipo_compra?: 'entradas' | 'candy';
     solicitud_id: string;
     cupon_codigo: string | null;

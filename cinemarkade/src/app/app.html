@@ -1,1 +1,8 @@
+@if (espera.turnos()[0]; as turno) {
+    <a class="turno-espera" routerLink="/lista-espera"
+        [queryParams]="{ turno: turno.id }">
+        {{ turno.pelicula }} · Tu turno {{ espera.restante(turno) }}
+    </a>
+}
+
 <router-outlet></router-outlet>

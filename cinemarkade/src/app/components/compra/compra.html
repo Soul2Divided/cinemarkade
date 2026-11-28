@@ -14,6 +14,11 @@
                 VOLVER A HORARIOS
             </button>
         </div>
+    } @else if (espera.vencido(seleccion()?.venceEspera)) {
+        <section class="state-panel">
+            <p>Terminaron tus 15 minutos para elegir entradas.</p>
+            <button type="button" class="outline-button" (click)="cancelar()">Volver a horarios</button>
+        </section>
     } @else if (seleccion(); as funcion) {
         <header class="page-heading">
             <span class="eyebrow">PASO 1 DE 3 · ENTRADAS Y CANDY BAR</span>
@@ -361,7 +366,7 @@
                         <div class="summary-line discount-line">
                             <span>Cupón · {{ cuponAplicado()?.porcentaje_descuento }}%</span>
                             <strong>
-                                −{{ descuentoCupon() | currency: 'ARS' : 'symbol' : '1.0-0' }}
+                                −{{ descuentoCupon() | currency: 'ARS' : 'symbol-narrow' : '1.0-2' }}
                             </strong>
                         </div>
                     }
@@ -373,7 +378,7 @@
 
                 <div class="summary-total">
                     <span>TOTAL</span>
-                    <strong>{{ total() | currency: 'ARS' : 'symbol' : '1.0-0' }}</strong>
+                    <strong>{{ total() | currency: 'ARS' : 'symbol' : '1.0-2' }}</strong>
                 </div>
                 @for (item of recompensasSeleccionadas(); track item.recompensa.id) {
                     <div class="summary-line">

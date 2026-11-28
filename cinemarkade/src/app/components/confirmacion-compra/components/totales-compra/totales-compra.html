@@ -3,6 +3,7 @@
         <div class="ticket-coupon">
             {{ datos().cupon?.es_bienvenida ? 'BIENVENIDA · PRIMERA COMPRA' : 'CUPÓN APLICADO' }} ·
             {{ datos().cupon?.codigo }} ({{ datos().cupon?.porcentaje_descuento }}% OFF)
+            · −{{ datos().bruto | importeDescuento: datos().cupon?.porcentaje_descuento | currency: 'ARS' : 'symbol-narrow' : '1.0-2' }}
         </div>
     }
     @if (datos().recargoVip) {
@@ -16,7 +17,7 @@
 </div>
 <div class="ticket-total">
     <span>TOTAL</span>
-    <strong>{{ datos().total | currency: 'ARS' : 'symbol' : '1.0-0' }}</strong>
+    <strong>{{ datos().total | currency: 'ARS' : 'symbol' : '1.0-2' }}</strong>
 </div>
 <div class="ticket-points">
     {{ confirmada() ? 'PUNTOS ACREDITADOS' : 'PUNTOS QUE VAS A SUMAR' }} ·

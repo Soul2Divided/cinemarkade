@@ -4,6 +4,9 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Navbar } from '../navbar/navbar';
+import { ListaEsperaService } from '../../core/lista-espera/lista-espera.service';
+import { NotificacionService } from '../../core/notificacion/notificacion.service';
+import { environment } from '../../../environments/environment';
 import { Funcion, Proyeccion } from '../../core/funcion/funcion.model';
 import { FuncionService } from '../../core/funcion/funcion.service';
 import { Pelicula } from '../../core/pelicula/pelicula.model';
@@ -40,6 +43,12 @@ export class SeleccionFuncion implements OnInit {
     private readonly resenaService = inject(ResenaService);
     private readonly destroyRef = inject(DestroyRef);
     private versionCarga = 0;
+    private readonly espera = inject(ListaEsperaService);
+    private readonly avisos = inject(NotificacionService);
+    readonly modalEspera = signal<'agotada' | 'inscripta' | null>(null);
+    readonly procesandoEspera = signal(false);
+    readonly posicionEspera = signal<number | null>(null);
+    readonly mensajeEspera = signal('');
 
     readonly resenas = signal<ResenaModel[]>([]);
     readonly cargandoResenas = signal(true);
@@ -207,6 +216,16 @@ export class SeleccionFuncion implements OnInit {
             this.funciones.set(funciones);
             const primeraFecha = this.fechas()[0]?.fecha ?? '';
             this.fechaSeleccionada.set(primeraFecha);
+            const regreso = Number(this.route.snapshot.queryParamMap.get('espera'));
+            if (regreso) {
+                const funcion = funciones.find(item => item.proyecciones.some(p => p.id === regreso));
+                const proyeccion = funcion?.proyecciones.find(p => p.id === regreso);
+                if (funcion && proyeccion) {
+                    this.fechaSeleccionada.set(funcion.fecha);
+                    this.horarioSeleccionado.set({ funcion, proyeccion });
+                    await this.continuarCompra();
+                }
+            }
             this.formatoSeleccionado.set('');
             this.idiomaSeleccionado.set('');
         } catch (e) {
@@ -395,12 +414,40 @@ export class SeleccionFuncion implements OnInit {
             }
         }
 
+        if (this.procesandoEspera()) {
+            return;
+        }
+
+        this.procesandoEspera.set(true);
+        try {
+            const estado = await this.espera.disponibilidad(seleccion.proyeccion.id);
+            if (seleccion !== this.horarioSeleccionado()) {
+                return;
+            }
+
+            if (!estado.libres) {
+                this.posicionEspera.set(estado.posicion);
+                this.mensajeEspera.set('');
+                this.modalEspera.set(estado.posicion ? 'inscripta' : 'agotada');
+                return;
+            }
+
+            this.abrirCompra(seleccion, pelicula, estado.turno);
+        } catch (error) {
+            this.error.set(error instanceof Error ? error.message : 'No pudimos consultar el horario.');
+        } finally {
+            this.procesandoEspera.set(false);
+        }
+    }
+
+    private abrirCompra(seleccion: OpcionHorario, pelicula: Pelicula, turno: string | null): void {
         sessionStorage.setItem(
             'cinemarkade-proyeccion-seleccionada',
             JSON.stringify({
                 peliculaId: pelicula.id,
                 funcionId: seleccion.funcion.id,
                 proyeccionId: seleccion.proyeccion.id,
+                turnoEspera: turno,
                 fecha: seleccion.funcion.fecha,
                 horario: seleccion.proyeccion.horario,
                 formato: seleccion.funcion.formato,
@@ -413,6 +460,47 @@ export class SeleccionFuncion implements OnInit {
             }),
         );
         void this.router.navigate(['/compra']);
+    }
+
+    async anotarme(): Promise<void> {
+        const seleccion = this.horarioSeleccionado();
+        const pelicula = this.pelicula();
+        if (!seleccion || !pelicula || this.procesandoEspera()) {
+            return;
+        }
+
+        const usuario = this.authService.usuarioActual();
+        if (!usuario) {
+            await this.router.navigate(['/login'], {
+                queryParams: { volver: '/funciones/' + pelicula.id + '?espera=' + seleccion.proyeccion.id },
+            });
+            return;
+        }
+
+        this.procesandoEspera.set(true);
+        try {
+            const push = this.avisos.suscribirPush(usuario.id, environment.VAPID_PUBLIC_KEY)
+                .then(() => true, () => false);
+            const habilitado = await push;
+            const estado = await this.espera.disponibilidad(seleccion.proyeccion.id, true);
+            if (estado.libres) {
+                this.abrirCompra(seleccion, pelicula, estado.turno);
+                return;
+            }
+
+            this.posicionEspera.set(estado.posicion);
+            this.mensajeEspera.set(habilitado ? '' : 'Las notificaciones push no están activas en este dispositivo. Podés consultar tu turno desde el perfil.');
+            this.modalEspera.set('inscripta');
+            await this.espera.actualizar();
+        } catch (error) {
+            this.mensajeEspera.set(error instanceof Error ? error.message : 'No pudimos anotarte.');
+        } finally {
+            this.procesandoEspera.set(false);
+        }
+    }
+
+    verListaEspera(): void {
+        void this.router.navigate(['/lista-espera']);
     }
 
     cerrarModalEdad(): void {

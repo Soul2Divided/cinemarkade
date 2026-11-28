@@ -12,6 +12,8 @@ export interface BorradorCompra {
     recompensas?: SeleccionRecompensa[];
     puntosUsados?: number;
     proyeccion?: {
+        turnoEspera?: string | null;
+        venceEspera?: string | null;
         peliculaId: number;
         proyeccionId: number;
         fecha: string;

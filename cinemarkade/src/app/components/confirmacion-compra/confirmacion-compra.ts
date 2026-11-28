@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CarritoCandyService } from '../../core/candy/carrito-candy.service';
 import { Navbar } from '../navbar/navbar';
+import { ListaEsperaService } from '../../core/lista-espera/lista-espera.service';
 import { Loader } from '../loader/loader';
 import { Modal } from '../modal/modal';
 import { CompraService } from '../../core/compra/compra.service';
@@ -29,6 +30,7 @@ import { registrarErrorUsuario } from '../../core/services/error-usuario';
     templateUrl: './confirmacion-compra.html',
 })
 export class ConfirmacionCompra implements OnInit {
+    readonly espera = inject(ListaEsperaService);
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
     private readonly carrito = inject(CarritoCandyService);
@@ -185,7 +187,10 @@ export class ConfirmacionCompra implements OnInit {
 
             this.mostrarModalExito.set(true);
         } catch (error) {
-            this.error.set(registrarErrorUsuario('Error al confirmar la compra:', error));
+            const motivo = error instanceof Error ? error.message : '';
+            const espera = ['Tu turno de espera ya terminó.', 'Estas butacas tienen prioridad de lista de espera.']
+                .find(mensaje => motivo.endsWith(mensaje));
+            this.error.set(espera ?? registrarErrorUsuario('Error al confirmar la compra:', error));
         } finally {
             this.confirmando.set(false);
         }

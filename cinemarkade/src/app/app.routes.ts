@@ -262,6 +262,11 @@ export const routes: Routes = [
     },
     /*--- Cliente ---*/
     {
+        path: 'lista-espera',
+        canActivate: [authGuard],
+        loadComponent: () => import('./components/cliente/lista-espera/lista-espera').then(m => m.ListaEspera),
+    },
+    {
         path: 'perfil',
         canActivate: [authGuard],
         loadComponent: () =>

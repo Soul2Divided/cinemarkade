@@ -10,6 +10,11 @@
             VOLVER AL INICIO
         </button>
     </section>
+    } @else if (!compraId() && !confirmando() && espera.vencido(borrador()?.proyeccion?.venceEspera)) {
+        <section class="state-panel">
+            <p>Tu turno para confirmar esta compra terminó.</p>
+            <button type="button" class="secondary-button" (click)="cancelar()">Volver al inicio</button>
+        </section>
     } @else if (borrador(); as compra) {
     <header class="page-heading">
         <span class="eyebrow">
@@ -88,7 +93,7 @@
 <app-loader message="REGISTRANDO TU COMPRA..." />
 }
 
-<app-modal [isOpen]="mostrarModalConfirmacion()" title="CONFIRMAR COMPRA" [subtitle]="
+<app-modal [isOpen]="mostrarModalConfirmacion() && !espera.vencido(borrador()?.proyeccion?.venceEspera)" title="CONFIRMAR COMPRA" [subtitle]="
         esCandy ? 'SE REGISTRARÁ TU PEDIDO DE CANDY' : 'SE REGISTRARÁN TUS ENTRADAS Y PRODUCTOS'
     " variant="yellow" [closeOnBackdrop]="false" (close)="cerrarModalConfirmacion()">
     <p>

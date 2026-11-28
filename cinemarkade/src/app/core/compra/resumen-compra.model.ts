@@ -19,6 +19,7 @@ export interface LineaResumenCompra {
 }
 
 export interface TotalesResumenCompra {
+    bruto: number;
     total: number;
     puntos: number;
     recargoVip: number;

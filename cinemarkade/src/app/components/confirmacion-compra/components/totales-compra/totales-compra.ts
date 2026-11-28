@@ -1,10 +1,11 @@
+import { ImporteDescuentoPipe } from '../../../../shared/importe-descuento.pipe';
 import { Component, input } from '@angular/core';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { TotalesResumenCompra } from '../../../../core/compra/resumen-compra.model';
 
 @Component({
     selector: 'app-totales-compra',
-    imports: [CurrencyPipe, DecimalPipe],
+    imports: [CurrencyPipe, DecimalPipe, ImporteDescuentoPipe],
     templateUrl: './totales-compra.html',
     styleUrl: './totales-compra.scss',
 })
