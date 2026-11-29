@@ -19,11 +19,9 @@ export interface TicketPdfDatos {
     sala: number;
     formato: string;
     idioma: string;
-    butacas: string[];
+    butacas: { etiqueta: string; importe: number; puntos: number }[];
     detalles: TicketPdfDetalle[];
     descuento: Compra['descuento_aplicado'];
-    cupon: string | null;
-    recargoVip: number;
     total: number;
     puntos: number;
     puntosUsados?: number;
@@ -31,7 +29,7 @@ export interface TicketPdfDatos {
 
 @Injectable({ providedIn: 'root' })
 export class TicketPdfService {
-    generarDesdeCompra(ticket: CompraValidadaQr, qrDataUrl: string, cupon: string | null = null): Blob {
+    generarDesdeCompra(ticket: CompraValidadaQr, qrDataUrl: string, descuento = ticket.compra.descuento_aplicado): Blob {
         const [anio, mes, dia] = ticket.fecha.slice(0, 10).split('-').map(Number);
         const fecha = new Date(anio, mes - 1, dia, 12).toLocaleDateString('es-AR', {
             weekday: 'long',
@@ -51,15 +49,17 @@ export class TicketPdfService {
             sala: ticket.sala_id,
             formato: ticket.formato,
             idioma: ticket.idioma,
-            butacas: ticket.butacas.map(butaca => `${butaca.fila}${butaca.columna}`),
+            butacas: ticket.butacas.map(butaca => ({
+                etiqueta: `${butaca.fila}${butaca.columna}${butaca.tipo === 'vip' ? ' VIP' : ''}`,
+                importe: Number(butaca.precio_unitario),
+                puntos: Number(butaca.puntos_usados ?? 0),
+            })),
             detalles: ticket.detalles.map(detalle => ({
                 nombre: `${detalle.nombre_item}${detalle.puntos_usados ? ` (${detalle.puntos_usados} PTS)` : ''}`,
                 cantidad: detalle.cantidad,
                 total: detalle.precio_unitario * detalle.cantidad
             })),
-            descuento: ticket.compra.descuento_aplicado,
-            cupon,
-            recargoVip: ticket.butacas.filter(butaca => butaca.tipo === 'vip').length * 5000,
+            descuento,
             total: Number(ticket.compra.total),
             puntos: Number(ticket.compra.puntos_generados),
             puntosUsados: ticket.butacas.reduce((total, butaca) => total + Number(butaca.puntos_usados ?? 0), 0) +
@@ -160,7 +160,10 @@ export class TicketPdfService {
             texto(`SALA ${datos.sala} · ${datos.formato} · ${datos.idioma}`);
             seccion('ENTRADAS Y BUTACAS');
             texto(`${datos.butacas.length} entrada(s)`);
-            texto(`Butacas: ${datos.butacas.join(', ')}`);
+            for (const butaca of datos.butacas) {
+                const canje = butaca.puntos ? ` · ${butaca.puntos} PTS` : '';
+                texto(`Butaca ${butaca.etiqueta}: ${this.formatearPrecio(butaca.importe)}${canje}`);
+            }
         }
         seccion('PRODUCTOS Y RECOMPENSAS');
 
@@ -197,13 +200,8 @@ export class TicketPdfService {
 
         if (datos.descuento) {
             const { codigo, porcentaje, importe } = datos.descuento;
-            texto(`Cupón aplicado: ${codigo} (${porcentaje}% OFF) · -${this.formatearPrecio(importe)}`);
-        } else if (datos.cupon) {
-            texto(`Cupón aplicado: ${datos.cupon}`);
-        }
-
-        if (datos.recargoVip > 0) {
-            texto(`Recargo butacas VIP: ${this.formatearPrecio(datos.recargoVip)}`);
+            texto(`Cupón aplicado: ${codigo} (${porcentaje}% OFF)`);
+            texto(`Descuento en pesos: -${this.formatearPrecio(importe)}`);
         }
 
         reservar(32);

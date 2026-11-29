@@ -200,15 +200,17 @@ export class MisEntradas implements OnInit {
                 sala: entrada.salaId,
                 formato: entrada.formato,
                 idioma: entrada.idioma,
-                butacas: butacas.map((item) => `${item.butaca.fila}${item.butaca.columna}`),
+                butacas: butacas.map((item, indice) => ({
+                    etiqueta: `${item.butaca.fila}${item.butaca.columna}${item.butaca.tipo === 'vip' ? ' VIP' : ''}`,
+                    importe: Number(filasButaca[indice].precio_unitario ?? 0),
+                    puntos: Number(filasButaca[indice].puntos_usados ?? 0),
+                })),
                 detalles: detalles.map((detalle) => ({
                     nombre: `${detalle.nombre_item ?? 'Producto'}${detalle.medio_pago === 'puntos' ? ` (${detalle.puntos_usados ?? 0} PTS)` : ''}`,
                     cantidad: detalle.cantidad ?? 1,
                     total: (detalle.precio_unitario ?? 0) * (detalle.cantidad ?? 1),
                 })),
                 descuento: compra.descuento_aplicado,
-                cupon: null,
-                recargoVip: butacas.filter((item) => item.butaca.tipo === 'vip').length * 5000,
                 total: compra.total,
                 puntos: compra.puntos_generados,
                 puntosUsados:

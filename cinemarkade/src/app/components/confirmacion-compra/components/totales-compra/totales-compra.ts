@@ -12,4 +12,5 @@ import { TotalesResumenCompra } from '../../../../core/compra/resumen-compra.mod
 export class TotalesCompra {
     readonly datos = input.required<TotalesResumenCompra>();
     readonly confirmada = input(false);
+    readonly importeConfirmado = input<number>();
 }

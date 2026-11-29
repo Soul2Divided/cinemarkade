@@ -8,7 +8,7 @@ export interface DatosEntradaCompra {
     formato: string;
     idioma: string;
     cantidadEntradas: number;
-    butacas: string[];
+    entradas: { butaca: string; vip: boolean; precio: number; canjeada: boolean }[];
 }
 
 export interface LineaResumenCompra {
@@ -22,7 +22,6 @@ export interface TotalesResumenCompra {
     bruto: number;
     total: number;
     puntos: number;
-    recargoVip: number;
     cupon: BorradorCompra['cupon'];
 }
 

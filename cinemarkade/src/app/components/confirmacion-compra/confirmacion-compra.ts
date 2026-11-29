@@ -7,6 +7,7 @@ import { Loader } from '../loader/loader';
 import { Modal } from '../modal/modal';
 import { CompraService } from '../../core/compra/compra.service';
 import { BorradorCompra } from '../../core/compra/borrador-compra.model';
+import { Compra } from '../../core/compra/compra.model';
 import {
     CatalogosConfirmacionCompra,
     PreparacionCompraService,
@@ -52,6 +53,7 @@ export class ConfirmacionCompra implements OnInit {
     cargando = signal(true);
     confirmando = signal(false);
     compraId = signal('');
+    readonly descuentoConfirmado = signal<Compra['descuento_aplicado']>(null);
     codigoManual = signal('');
     preparandoTicket = signal(false);
     qrGenerado = signal<string | null>(null);
@@ -196,6 +198,14 @@ export class ConfirmacionCompra implements OnInit {
         }
     }
 
+    volverAEditar(): void {
+        if (this.compraId() || this.confirmando()) {
+            return;
+        }
+
+        void this.router.navigate([this.esCandy ? '/tienda' : '/butacas']);
+    }
+
     cancelar(): void {
         sessionStorage.removeItem('cinemarkade-compra-borrador');
         void this.router.navigate([this.esCandy ? '/tienda' : '/']);
@@ -263,8 +273,19 @@ export class ConfirmacionCompra implements OnInit {
         });
         this.qrGenerado.set(qrDataUrl);
         this.codigoManual.set(ticket.compra.codigo_manual ?? '');
+        const cupon = borrador.cupon;
+        const bruto = borrador.subtotal + (borrador.recargoButacasVip ?? 0);
+        const descuento = ticket.compra.descuento_aplicado ?? (cupon?.codigo && cupon.porcentaje_descuento
+            ? {
+                  codigo: cupon.codigo,
+                  porcentaje: cupon.porcentaje_descuento,
+                  importe: Math.max(0, Math.round((bruto - Number(ticket.compra.total)) * 100) / 100),
+              }
+            : null);
+        this.descuentoConfirmado.set(descuento);
         this.borrador.set({
             ...borrador,
+            cupon: descuento ? { ...cupon, codigo: descuento.codigo, porcentaje_descuento: descuento.porcentaje } : cupon,
             total: Number(ticket.compra.total),
             puntosEstimados: Number(ticket.compra.puntos_generados),
         });
@@ -272,7 +293,7 @@ export class ConfirmacionCompra implements OnInit {
             this.ticketPdfService.generarDesdeCompra(
                 ticket,
                 qrDataUrl,
-                borrador.cupon?.codigo ?? null,
+                descuento,
             ),
         );
     }

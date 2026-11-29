@@ -1,6 +1,7 @@
 import { calcularImporteDescuento } from '../../shared/importe-descuento.pipe';
 import { Injectable, inject } from '@angular/core';
 import { BorradorCompra } from './borrador-compra.model';
+import { RECARGO_BUTACA_VIP } from '../butaca/butaca.model';
 import { ConfirmarCompraInput } from './compra.model';
 import { ResumenCompra } from './resumen-compra.model';
 import { ButacaProyeccionService } from '../butaca-proyeccion/butaca-proyeccion.service';
@@ -126,7 +127,17 @@ export class PreparacionCompraService {
                       formato: borrador.proyeccion.formato,
                       idioma: borrador.proyeccion.idioma,
                       cantidadEntradas: borrador.cantidadEntradas,
-                      butacas: borrador.butacasSeleccionadas ?? [],
+                      entradas: (borrador.entradas ?? []).map((entrada, indice) => {
+                          const id = borrador.butacaProyeccionIds?.[indice];
+                          const vip = catalogos.butacas.find(item => item.id === id)?.butaca.tipo === 'vip';
+
+                          return {
+                              butaca: borrador.butacasSeleccionadas?.[indice] ?? String(indice + 1),
+                              vip,
+                              precio: entrada.precio_unitario + (vip ? RECARGO_BUTACA_VIP : 0),
+                              canjeada: entrada.medio_pago === 'puntos',
+                          };
+                      }),
                   }
                 : null,
             productos: [
@@ -161,7 +172,6 @@ export class PreparacionCompraService {
                 bruto: borrador.subtotal + (borrador.recargoButacasVip ?? 0),
                 total: borrador.total,
                 puntos: borrador.puntosEstimados,
-                recargoVip: borrador.recargoButacasVip ?? 0,
                 cupon: borrador.cupon,
             },
         };
@@ -245,7 +255,7 @@ export class PreparacionCompraService {
             precio_unitario:
                 (borrador.entradas?.[index]?.precio_unitario ??
                     borrador.entradas?.[0]?.precio_unitario ??
-                    0) + (butaca.butaca.tipo === 'vip' ? 5000 : 0),
+                    0) + (butaca.butaca.tipo === 'vip' ? RECARGO_BUTACA_VIP : 0),
             puntos_usados: 0,
         }));
         const datos: ConfirmarCompraInput = {

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Navbar } from '../navbar/navbar';
+import { RECARGO_BUTACA_VIP } from '../../core/butaca/butaca.model';
 import { ListaEsperaService } from '../../core/lista-espera/lista-espera.service';
 import { Loader } from '../loader/loader';
 import { ButacaProyeccionService } from '../../core/butaca-proyeccion/butaca-proyeccion.service';
@@ -67,7 +68,7 @@ interface FilaButacas {
 })
 export class SeleccionButacas implements OnInit, OnDestroy {
     readonly espera = inject(ListaEsperaService);
-    readonly recargoPorButacaVip = 5000;
+    readonly recargoPorButacaVip = RECARGO_BUTACA_VIP;
     private readonly router = inject(Router);
     private readonly butacaProyeccionService = inject(ButacaProyeccionService);
     private readonly supabaseService = inject(SupabaseService);

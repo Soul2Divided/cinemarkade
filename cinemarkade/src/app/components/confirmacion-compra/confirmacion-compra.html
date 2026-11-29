@@ -46,7 +46,8 @@
             <app-detalle-compra [productos]="detalle.productos" [recompensas]="detalle.recompensas" />
         </div>
 
-        <app-totales-compra [datos]="detalle.totales" [confirmada]="!!compraId()" />
+        <app-totales-compra [datos]="detalle.totales" [confirmada]="!!compraId()"
+            [importeConfirmado]="descuentoConfirmado()?.importe" />
         }
 
         <app-resultado-compra
@@ -74,7 +75,11 @@
     <button type="button" class="confirm-button" [disabled]="confirmando()" (click)="abrirModalConfirmacion()">
         FINALIZAR COMPRA
     </button>
-    <button type="button" class="back-button" (click)="cancelar()">CANCELAR</button>
+        <button type="button" class="secondary-button" [disabled]="confirmando()" (click)="volverAEditar()">
+            {{ esCandy ? 'VOLVER AL CARRITO' : 'VOLVER A ELEGIR BUTACAS' }}
+        </button>
+
+        <button type="button" class="back-button" [disabled]="confirmando()" (click)="cancelar()">CANCELAR</button>
     } @else {
     <button type="button" class="confirm-button" [disabled]="preparandoTicket()" (click)="descargarTicket()">
         {{

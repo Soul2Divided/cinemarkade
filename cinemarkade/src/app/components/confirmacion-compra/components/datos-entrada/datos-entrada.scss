@@ -59,10 +59,16 @@
 
 .ticket-seats {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
     padding: 1.3rem 0;
     border-bottom: 1px dashed #55555e;
+}
+
+.seat-price {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
 }
 
 @media (max-width: 520px) {
@@ -73,4 +79,8 @@
     .ticket-seats strong {
         font-size: 1rem;
     }
+}
+.vip-label {
+    margin-left: 0.25rem;
+    color: theme.$arcade-yellow;
 }

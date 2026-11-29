@@ -24,14 +24,18 @@
     </div>
 </div>
 <div class="ticket-seats">
-    <div>
-        <small>ENTRADAS</small>
-        <strong>{{ datos().cantidadEntradas }} · GENERAL</strong>
-    </div>
-    <div>
-        <small>BUTACAS</small>
-        <strong>
-            {{ datos().butacas.join(' · ') || 'Sin seleccionar' }}
-        </strong>
-    </div>
+    <small>ENTRADAS ({{ datos().cantidadEntradas }})</small>
+
+    @for (entrada of datos().entradas; track $index) {
+        <div class="seat-price">
+            <span>
+                Butaca {{ entrada.butaca }}
+                @if (entrada.vip) {
+                    <b class="vip-label">VIP</b>
+                }
+                {{ entrada.canjeada ? ' · Canje con puntos' : '' }}
+            </span>
+            <strong>{{ entrada.precio | currency: 'ARS' : 'symbol-narrow' : '1.0-2' }}</strong>
+        </div>
+    }
 </div>
