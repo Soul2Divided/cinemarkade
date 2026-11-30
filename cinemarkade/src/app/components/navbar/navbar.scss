@@ -7,6 +7,21 @@ app-modal {
     display: contents;
 }
 
+.turno-espera {
+    display: block;
+    width: fit-content;
+    max-width: calc(100% - 2rem);
+    box-sizing: border-box;
+    margin: 0.6rem 1rem 0 auto;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid theme.$arcade-cyan;
+    background: #15151a;
+    color: theme.$arcade-cyan;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+
 .arcade-navbar {
     @extend %pixel-text-rendering;
     display: flex;

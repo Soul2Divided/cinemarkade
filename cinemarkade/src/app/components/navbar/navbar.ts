@@ -9,6 +9,7 @@ import { Loader } from '../loader/loader';
 import { Modal } from '../modal/modal';
 import { PeliculaService } from '../../core/pelicula/pelicula.service';
 import { NotificacionService } from '../../core/notificacion/notificacion.service';
+import { ListaEsperaService } from '../../core/lista-espera/lista-espera.service';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { PeticionPeliculaService } from '../../core/peticion-pelicula/peticion-pelicula.service';
 
@@ -19,6 +20,8 @@ import { PeticionPeliculaService } from '../../core/peticion-pelicula/peticion-p
     templateUrl: './navbar.html',
 })
 export class Navbar {
+    readonly espera = inject(ListaEsperaService);
+
     mostrarModal = signal<boolean>(false);
     mostrarLoader = signal<boolean>(false);
     errorMessage: string = '';

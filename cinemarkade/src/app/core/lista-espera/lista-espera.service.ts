@@ -1,37 +1,11 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { SupabaseService } from '../services/supabase.service';
+import { ConteoEspera, Disponibilidad, InscripcionEspera } from './lista-espera.model';
+import { ListaEsperaRepository } from './lista-espera.repository';
 import { AuthService } from '../../auth/auth.service';
-
-export interface InscripcionEspera {
-    id: string;
-    proyeccion_id: number;
-    pelicula: string;
-    fecha: string;
-    horario: string;
-    sala: number;
-    posicion: number;
-    vence_en: string | null;
-    ahora: string;
-    seleccion: Record<string, unknown>;
-}
-
-interface Disponibilidad {
-    ahora: string;
-    vence_en: string | null;
-    libres: number;
-    posicion: number | null;
-    turno: string | null;
-}
-
-interface ConteoEspera {
-    proyeccion_id: number;
-    esperando: number;
-    activo: boolean;
-}
 
 @Injectable({ providedIn: 'root' })
 export class ListaEsperaService {
-    private readonly db = inject(SupabaseService).supabaseClient;
+    private readonly repository = inject(ListaEsperaRepository);
     private readonly auth = inject(AuthService);
     private version = 0;
     private diferenciaReloj = 0;
@@ -62,18 +36,23 @@ export class ListaEsperaService {
         }
 
         const version = ++this.version;
-        const { data, error } = await this.db.rpc('mis_listas_espera');
+        let listas: InscripcionEspera[];
+        try {
+            listas = await this.repository.listarPropias();
+        } catch {
+            if (version === this.version && usuario === this.auth.usuarioActual()?.id) {
+                this.error.set('No pudimos actualizar tus listas de espera.');
+                this.cargando.set(false);
+            }
+            return;
+        }
+
         if (version !== this.version || usuario !== this.auth.usuarioActual()?.id) {
             return;
         }
 
         this.cargando.set(false);
-        this.error.set(error ? 'No pudimos actualizar tus listas de espera.' : '');
-        if (error) {
-            return;
-        }
-
-        const listas = (data ?? []) as InscripcionEspera[];
+        this.error.set('');
         if (listas.length) {
             this.diferenciaReloj = Date.parse(listas[0].ahora) - Date.now();
         }
@@ -83,16 +62,7 @@ export class ListaEsperaService {
     }
 
     async disponibilidad(id: number, anotar = false): Promise<Disponibilidad> {
-        const { data, error } = await this.db.rpc('disponibilidad_espera', {
-            p_id: id,
-            p_anotar: anotar,
-        });
-
-        if (error) {
-            throw new Error(error.code === 'P0001' ? error.message : 'No se pudo consultar la disponibilidad.');
-        }
-
-        const estado = data as Disponibilidad;
+        const estado = await this.repository.disponibilidad(id, anotar);
         this.diferenciaReloj = Date.parse(estado.ahora) - Date.now();
         this.actualizarReloj();
         return estado;
@@ -103,30 +73,22 @@ export class ListaEsperaService {
     }
 
     async buscarTurno(id: string): Promise<InscripcionEspera | undefined> {
-        const { data, error } = await this.db.rpc('mis_listas_espera');
-        if (error) {
+        try {
+            const listas = await this.repository.listarPropias();
+            return listas.find(lista => lista.id === id && lista.vence_en);
+        } catch {
             throw new Error('No pudimos recuperar tu turno. Volvé a abrir el aviso.');
         }
-
-        return ((data ?? []) as InscripcionEspera[]).find(lista => lista.id === id && lista.vence_en);
     }
 
     async salir(id: number): Promise<void> {
-        const { error } = await this.db.rpc('salir_lista_espera', { p_id: id });
-        if (error) {
-            throw new Error('No pudimos quitarte de la lista. Volvé a intentarlo.');
-        }
-
+        await this.repository.salir(id);
         await this.actualizar();
     }
 
     async conteos(): Promise<Map<number, ConteoEspera>> {
-        const { data, error } = await this.db.rpc('conteo_lista_espera');
-        if (error) {
-            throw new Error('No pudimos cargar la cantidad de personas en espera.');
-        }
-
-        return new Map(((data ?? []) as ConteoEspera[]).map(fila => [fila.proyeccion_id, fila]));
+        const filas = await this.repository.conteos();
+        return new Map(filas.map(fila => [fila.proyeccion_id, fila]));
     }
 
     restante(turno: InscripcionEspera): string {

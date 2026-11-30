@@ -2,7 +2,8 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Navbar } from '../../navbar/navbar';
-import { ListaEsperaService, InscripcionEspera } from '../../../core/lista-espera/lista-espera.service';
+import { InscripcionEspera } from '../../../core/lista-espera/lista-espera.model';
+import { ListaEsperaService } from '../../../core/lista-espera/lista-espera.service';
 
 @Component({
     imports: [Navbar],
